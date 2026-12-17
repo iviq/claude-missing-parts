@@ -1,0 +1,64 @@
+# Asks & Decisions
+
+Claude asks you with the answers ready, and logs the calls it made without you. One pane holds the open
+questions of every Claude session on this machine: answer with a click, and the answer goes back to the
+session that asked, even when you answer from another one.
+
+![Asks](preview.png)
+
+- **Asks without stopping.** Claude files a question, a request or a command for you to run with its
+  `ask` tool, and keeps working on what does not depend on it. Ready answers become buttons.
+- **Answer from anywhere.** `/asks` in any session shows every open ask, with the session that filed
+  it. A click or a typed answer reaches the asking session as a message.
+- **Decisions you can undo.** Claude logs a choice you might have made differently with its `decide`
+  tool: what, why, the option it rejected, what it touched, how to roll it back. **Ask to undo** sends
+  the session a rollback request.
+- **No duplicates.** Claude checks the open asks first (`list_asks`) and refers to one already filed.
+
+![Decisions](decisions.png)
+
+## Install
+
+```
+/plugin install asks --marketplace iviq/claude-missing-parts
+```
+
+Answer `y` to add the marketplace, then pick a scope. From a shell:
+
+```
+claude plugin marketplace add iviq/claude-missing-parts
+claude plugin install asks@claude-missing-parts
+```
+
+Install it where all your sessions see it (user scope), so every session can ask and answer.
+
+## Use
+
+- `/asks` opens the pane. `1` and `2` switch between Asks and Decisions once the pane has the keys;
+  Tab walks the buttons.
+- The status line shows how many asks are open; a toast tells you when another session files one.
+- Claude reaches for the tools by itself. To nudge it, say "ask me with the ask tool" or "log that
+  with decide".
+
+## How it works
+
+The records live in the mod's own store on this machine, shared by every session that loads it. Each
+session checks it every 2 seconds and picks up the answers to its own asks, so nothing travels between
+sessions but the store. An answer to a session that has ended waits until that session is resumed.
+Answers and undo requests arrive as a prompt from the plugin, each line of your text quoted, so nothing
+you type runs as a slash command.
+
+It reads the tail of the session's transcript for the session's name (`/rename` or `--name`), makes no
+network requests, and keeps the newest 150 closed asks and decisions.
+`claude plugin validate <folder>` lists every call.
+
+## Needs
+
+Claude Code v2.1.326 or later, with mods on (the default).
+
+## Develop
+
+```
+claude --plugin-dir ./asks     # loads it for one session, reloads on save
+claude plugin test ./asks      # hooks/asks.test.tsx
+```
