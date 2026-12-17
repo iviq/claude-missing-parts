@@ -1,0 +1,12 @@
+{
+  "name": "claude-missing-parts",
+  "owner": { "name": "Ivan Kuzmin" },
+  "metadata": { "description": "Mods for Claude Code: what was missing when one person runs many coding agents" },
+  "plugins": [
+    {
+      "name": "annotate",
+      "source": "./annotate",
+      "description": "Review Claude's replies like a pull request: select text, comment, send every comment as one message"
+    }
+  ]
+}
