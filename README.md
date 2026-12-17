@@ -15,7 +15,14 @@ one person runs many coding agents. Each mod is a plugin in this repository's ma
 /plugin install annotate --marketplace iviq/claude-missing-parts
 ```
 
-Answer `y` to add the marketplace, then pick a scope. Each mod's README says what it needs and what it
+Answer `y` to add the marketplace, then pick a scope.
+
+From a shell:
+
+```
+claude plugin marketplace add iviq/claude-missing-parts
+claude plugin install annotate@claude-missing-parts
+``` Each mod's README says what it needs and what it
 reads.
 
 ## Also

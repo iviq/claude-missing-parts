@@ -23,6 +23,13 @@ as one message, each quote with its line. No more copying text into the prompt t
 
 Answer `y` to add the marketplace, then pick a scope.
 
+From a shell:
+
+```
+claude plugin marketplace add iviq/claude-missing-parts
+claude plugin install annotate@claude-missing-parts
+```
+
 ## Use
 
 1. Select text in one of Claude's replies with the mouse.
