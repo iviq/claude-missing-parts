@@ -22,8 +22,9 @@ From a shell:
 ```
 claude plugin marketplace add iviq/claude-missing-parts
 claude plugin install annotate@claude-missing-parts
-``` Each mod's README says what it needs and what it
-reads.
+```
+
+Each mod's README says what it needs and what it reads.
 
 ## Also
 
