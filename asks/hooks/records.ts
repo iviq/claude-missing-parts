@@ -26,11 +26,21 @@ export const explainAskMessage = (a: Ask) =>
 export const explainDecisionMessage = (d: Decision) =>
   `The person asks you to explain decision ${d.id} «${clean(d.title)}» in chat: what you decided, why, what you rejected. Don't change anything yet.`
 
+const quoted = (head: string, body: (string | false | undefined)[]) =>
+  [head, ...clean(body.filter(Boolean).join('\n')).split('\n')].map(l => (l.trim() ? `> ${l}` : '>')).join('\n') + '\n\n'
+
 /** The record as a quote for the person's own prompt box, to talk it over. */
-export const chatQuote = (a: Ask, who: string) =>
-  [`ask ${a.id} · ${who}`, ...clean([a.title, a.details].filter(Boolean).join('\n\n')).split('\n')]
-    .map(l => (l.trim() ? `> ${l}` : '>'))
-    .join('\n') + '\n\n'
+export const chatQuote = (a: Ask, who: string) => quoted(`ask ${a.id} · ${who}`, [a.title, a.details && `\n${a.details}`])
+
+export const chatDecisionQuote = (d: Decision, who: string) =>
+  quoted(`decision ${d.id} · ${who}`, [
+    d.title,
+    `decided: ${d.decided}`,
+    `why: ${d.why}`,
+    d.rejected && `rejected: ${d.rejected}`,
+    d.touch && `touches: ${d.touch}`,
+    d.rollback && `rollback: ${d.rollback}`,
+  ])
 
 export const undoMessage = (d: Decision) =>
   [

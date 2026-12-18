@@ -15,7 +15,8 @@ session that asked, even when you answer from another one.
   into your prompt box as a quote, to talk it over in the session you are in.
 - **Decisions you can undo.** Claude logs a choice you might have made differently with its `decide`
   tool: what, why, the option it rejected, what it touched, how to roll it back. **explain in chat**
-  asks the session why; **reject** sends it a rollback request.
+  asks the session why; **reject** sends it a rollback request; **chat about this** and **dismiss**
+  work as on asks.
 - **No duplicates.** Claude checks the open asks first (`list_asks`) and refers to one already filed.
 
 ![Decisions](decisions.png)

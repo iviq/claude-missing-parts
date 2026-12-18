@@ -25,6 +25,7 @@ export type Decision = Origin & {
   at: number
   status: 'active' | 'undo' | 'undone'
   explain?: true
+  dismissed?: true
 }
 
 export type Book<T> = { next: number; items: T[] }

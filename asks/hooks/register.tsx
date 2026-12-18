@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Ask, Book, Decision, Origin, Tab } from '../types'
-import { ago, answerMessage, chatQuote, explainAskMessage, explainDecisionMessage, short, sessionName, trim, undoMessage } from './records'
+import { ago, answerMessage, chatDecisionQuote, chatQuote, explainAskMessage, explainDecisionMessage, short, sessionName, trim, undoMessage } from './records'
 
 const PANE = 'asks'
 const POLL_MS = 2000
@@ -195,9 +195,14 @@ async function explainDecision($: EngineInterface, id: string) {
   $.ui.toast(`Asked for ${id} to be explained in its session's chat`)
 }
 
-async function chat($: EngineInterface, a: Ask, who: string) {
-  await $.prompt.fill({ text: chatQuote(a, who), mode: 'append' })
+async function chat($: EngineInterface, text: string) {
+  await $.prompt.fill({ text, mode: 'append' })
   await $.ui.close({ id: PANE })
+}
+
+async function dismissDecision($: EngineInterface, id: string) {
+  await change<Decision>($, 'decisions', b => ({ ...b, items: b.items.map(x => (x.id === id ? { ...x, dismissed: true } : x)) }))
+  await refresh($)
 }
 
 async function openPane($: EngineInterface, shown: Tab) {
@@ -296,7 +301,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     const open = (await read($, asks)).filter(x => x.status === 'open').length
-    const active = (await read($, decisions)).filter(x => x.status === 'active').length
+    const active = (await read($, decisions)).filter(x => x.status === 'active' && !x.dismissed).length
     if (!open && !active) return next(e)
     const mine = `asks: ${open} open · decisions: ${active} · /asks /decisions`
     return next({ ...e, props: { ...e.props, text: e.props.text ? `${mine}\n${e.props.text}` : mine } })
@@ -309,7 +314,7 @@ export const register: Register = on => {
     const allAsks = await read($, asks)
     const allDecisions = await read($, decisions)
     const open = allAsks.filter(x => x.status !== 'closed').reverse()
-    const recent = [...allDecisions].reverse().slice(0, 30)
+    const recent = allDecisions.filter(x => !x.dismissed).reverse().slice(0, 30)
     const who = (o: Origin) => (o.session === me ? 'this session' : o.name)
 
     const btn = (key: string, label: string, onPress: () => unknown) => (
@@ -330,7 +335,7 @@ export const register: Register = on => {
         <Box gap="sm" paddingLeft={1}>
           {tabBtn('asks', '1', `Asks ${open.length}`)}
           <Text color="subtle">│</Text>
-          {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active').length}`)}
+          {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active' && !x.dismissed).length}`)}
         </Box>
         {shown === 'asks' && open.length === 0 && <Text dimColor>No open asks. Claude files one with its ask tool when it needs you.</Text>}
         {shown === 'asks' &&
@@ -349,7 +354,7 @@ export const register: Register = on => {
                   {a.proposals.map((p, i) => btn(`${a.id}-p${i}`, p, () => answer($, a.id, p)))}
                   <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
                   <Box gap="sm" flexWrap="wrap">
-                    {btn(`${a.id}-chat`, 'chat about this', () => chat($, a, who(a)))}
+                    {btn(`${a.id}-chat`, 'chat about this', () => chat($, chatQuote(a, who(a))))}
                     {btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain'))}
                     {btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done'))}
                     {btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop'))}
@@ -376,8 +381,10 @@ export const register: Register = on => {
               {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
               {d.status === 'active' ? (
                 <Box gap="sm" flexWrap="wrap">
+                  {btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d))))}
                   {btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id))}
                   {btn(`${d.id}-undo`, 'reject', () => undo($, d.id))}
+                  {btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id))}
                 </Box>
               ) : null}
             </Box>

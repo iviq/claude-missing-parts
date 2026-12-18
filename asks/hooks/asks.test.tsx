@@ -24,7 +24,7 @@ test('an answer is quoted, so it cannot run a slash command', () => {
 })
 
 test('quick answers say what the person meant', () => {
-  const base = { id: 'A4', title: 'Flag?', details: '', proposals: [], at: 0, session: 's', name: 'n', folder: '/' } as const
+  const base = { id: 'A4', title: 'Flag?', details: '', proposals: [] as string[], at: 0, session: 's', name: 'n', folder: '/' }
   expect(answerMessage({ ...base, status: 'answered', reply: 'done', answer: 'already done' })).toContain('is already done')
   expect(answerMessage({ ...base, status: 'answered', reply: 'drop', answer: "we don't need this" })).toContain("we don't need A4")
   expect(explainAskMessage({ ...base, status: 'open', reply: 'explain' })).toContain('A4 stays open')
