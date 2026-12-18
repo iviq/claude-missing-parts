@@ -350,6 +350,11 @@ export const register: Register = on => {
         <Text color="text">{label}</Text>
       </Button>
     )
+    // The terminal inverts the control under the pointer, so there the colors go in swapped.
+    const danger =
+      e.surface === 'terminal'
+        ? ({ color: 'error', backgroundColor: 'inverseText' } as const)
+        : ({ color: 'inverseText', backgroundColor: 'error' } as const)
     const tabBtn = (id: Tab, hotkey: string, label: string) => (
       <Button key={`tab-${id}`} hotkey={hotkey} plain label={label} onPress={() => update($, tab, () => id)}>
         <Text color={shown === id ? 'claude' : 'text'} bold={shown === id}>
@@ -365,9 +370,14 @@ export const register: Register = on => {
           <Text color="subtle">│</Text>
           {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active' && !x.dismissed).length}`)}
           {(shown === 'asks' ? open.some(x => x.status === 'open') : recent.length > 0) ? (
-            <Box marginLeft={4}>
-              <Button key={`dismiss-all-${shown}`} label="dismiss all" onPress={() => dismissAll($, shown)}>
-                <Text color="text" hover={{ scope: 'dismiss-all', backgroundColor: 'error', color: 'inverseText' }}>
+            <Box key="dismiss-all" marginLeft={4}>
+              <Button
+                key={`dismiss-all-${shown}`}
+                label="dismiss all"
+                hover={danger}
+                onPress={() => dismissAll($, shown)}
+              >
+                <Text color="text" hover={danger}>
                   dismiss all
                 </Text>
               </Button>
