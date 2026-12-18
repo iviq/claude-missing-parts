@@ -327,14 +327,6 @@ export const register: Register = on => {
     )
   })
 
-  on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
-    const open = (await read($, asks)).filter(x => x.status === 'open').length
-    const active = (await read($, decisions)).filter(x => x.status === 'active' && !x.dismissed).length
-    if (!open && !active) return next(e)
-    const mine = `asks: ${open} open · decisions: ${active} · /asks /decisions`
-    return next({ ...e, props: { ...e.props, text: e.props.text ? `${mine}\n${e.props.text}` : mine } })
-  })
-
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Input } = $.ui.resolve(e)
     const now = await $.clock.now()
