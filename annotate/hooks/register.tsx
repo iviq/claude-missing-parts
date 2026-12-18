@@ -134,8 +134,12 @@ export const register: Register = on => {
     if (!sel || e.props.hasSurvey) return next(e)
     const { Box, Text, Button } = $.ui.resolve(e)
     return (
-      <Box gap="sm">
-        <Text dimColor wrap="truncate-end">
+      <Box gap="sm" marginTop={1}>
+        <Text dimColor>✎</Text>
+        <Text bold color="text">
+          annotate:
+        </Text>
+        <Text italic dimColor wrap="truncate-end">
           “{short(sel.text, 60)}”
         </Text>
         <Button key="annotate" variant="primary" label="Annotate" onPress={() => capture($, sel)} />
