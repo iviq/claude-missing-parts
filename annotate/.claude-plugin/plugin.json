@@ -1,6 +1,6 @@
 {
   "name": "annotate",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Review Claude's replies like a pull request: select text, comment, send every comment as one message",
   "author": {
     "name": "Ivan Kuzmin"

@@ -88,6 +88,17 @@ async function watch($: EngineInterface) {
   await update($, offer, () => (text && sel ? { text: sel.text, requestId: sel.requestId } : null))
 }
 
+// The band goes with it, so the keys fall back to the prompt box.
+async function toPrompt($: EngineInterface, text: string) {
+  const quoted = text
+    .trim()
+    .split('\n')
+    .map(l => (l.trim() ? `> ${l}` : '>'))
+    .join('\n')
+  await $.prompt.fill({ text: `${quoted}\n\n`, mode: 'append' })
+  await update($, offer, () => null)
+}
+
 async function save($: EngineInterface, kind: NoteKind, comment: string) {
   const p = await read($, pending)
   if (!p) return
@@ -143,6 +154,9 @@ export const register: Register = on => {
           “{short(sel.text, 60)}”
         </Text>
         <Button key="annotate" variant="primary" label="Annotate" onPress={() => capture($, sel)} />
+        <Button key="to-prompt" label="To prompt" onPress={() => toPrompt($, sel.text)}>
+          <Text color="text">To prompt</Text>
+        </Button>
         <Button key="hide" plain role="dismiss" label="×" onPress={() => update($, offer, () => null)}>
           <Text dimColor>×</Text>
         </Button>
