@@ -205,6 +205,10 @@ async function toggle($: EngineInterface, id: string) {
   await update($, expanded, l => (l.includes(id) ? l.filter(x => x !== id) : [...l, id]))
 }
 
+async function expandAll($: EngineInterface, ids: string[], on: boolean) {
+  await update($, expanded, l => (on ? [...new Set([...l, ...ids])] : l.filter(x => !ids.includes(x))))
+}
+
 async function dismissAll($: EngineInterface, shown: Tab) {
   if (shown === 'asks') {
     await change<Ask>($, 'asks', b => ({ ...b, items: b.items.map(x => (x.status === 'open' ? { ...x, status: 'closed' } : x)) }))
@@ -342,6 +346,8 @@ export const register: Register = on => {
     const open = allAsks.filter(x => x.status !== 'closed').reverse()
     const recent = allDecisions.filter(x => !x.dismissed).reverse().slice(0, 30)
     const who = (o: Origin) => (o.session === me ? 'this session' : o.name)
+    const ids = (shown === 'asks' ? open : recent).map(x => x.id)
+    const allOpen = ids.length > 0 && ids.every(id => opened.includes(id))
 
     const btn = (key: string, label: string, onPress: () => unknown) => (
       <Button key={key} label={label} onPress={onPress}>
@@ -377,14 +383,13 @@ export const register: Register = on => {
         </Box>
       </Button>
     )
-    // Shown while the pointer is over the card.
-    const actions = (id: string, top: boolean, children: RenderChildren) => (
-      <Box gap="sm" flexWrap="wrap" marginTop={top ? 1 : 0} display="none" hover={{ scope: `card-${id}`, display: 'flex' }}>
+    const actions = (top: boolean, children: RenderChildren) => (
+      <Box gap="sm" flexWrap="wrap" marginTop={top ? 1 : 0}>
         {children}
       </Box>
     )
     const card = (id: string, children: RenderChildren) => (
-      <Box key={`${id}-card`} flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1} hover={{ scope: `card-${id}` }}>
+      <Box key={`${id}-card`} flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>
         {children}
       </Box>
     )
@@ -395,8 +400,15 @@ export const register: Register = on => {
           {tabBtn('asks', '1', `Asks ${open.length}`)}
           <Text color="subtle">│</Text>
           {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active' && !x.dismissed).length}`)}
+          {ids.length > 0 ? (
+            <Box marginLeft={4}>
+              {allOpen
+                ? btn('collapse-all', 'collapse all', () => expandAll($, ids, false))
+                : btn('expand-all', 'expand all', () => expandAll($, ids, true))}
+            </Box>
+          ) : null}
           {(shown === 'asks' ? open.some(x => x.status === 'open') : recent.length > 0) ? (
-            <Box key="dismiss-all" marginLeft={4}>
+            <Box key="dismiss-all" marginLeft={2}>
               <Button key={`dismiss-all-${shown}`} label="dismiss all" hover={danger} onPress={() => dismissAll($, shown)}>
                 <Text color="text" hover={danger}>
                   dismiss all
@@ -422,15 +434,14 @@ export const register: Register = on => {
                   <Box flexDirection="column">
                     {a.proposals.map((p, i) => btn(`${a.id}-p${i}`, p, () => answer($, a.id, p)))}
                     {actions(
-                      a.id,
                       a.proposals.length > 0,
-                      <>
-                        {btn(`${a.id}-chat`, 'chat about this', () => chat($, chatQuote(a, who(a))))}
-                        {btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain'))}
-                        {btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done'))}
-                        {btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop'))}
-                        {btn(`${a.id}-dismiss`, 'dismiss', () => dismiss($, a.id))}
-                      </>,
+                      [
+                        btn(`${a.id}-chat`, 'chat about this', () => chat($, chatQuote(a, who(a)))),
+                        btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain')),
+                        btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done')),
+                        btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop')),
+                        btn(`${a.id}-dismiss`, 'dismiss', () => dismiss($, a.id)),
+                      ],
                     )}
                     <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
                   </Box>
@@ -458,14 +469,13 @@ export const register: Register = on => {
                     {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
                     {d.status === 'active'
                       ? actions(
-                          d.id,
                           true,
-                          <>
-                            {btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d))))}
-                            {btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id))}
-                            {btn(`${d.id}-undo`, 'reject', () => undo($, d.id))}
-                            {btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id))}
-                          </>,
+                          [
+                            btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d)))),
+                            btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id)),
+                            btn(`${d.id}-undo`, 'reject', () => undo($, d.id)),
+                            btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id)),
+                          ],
                         )
                       : null}
                   </Box>
