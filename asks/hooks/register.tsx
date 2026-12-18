@@ -467,17 +467,20 @@ export const register: Register = on => {
                     {d.rejected ? <Text dimColor>not: {d.rejected}</Text> : null}
                     {d.touch ? <Text dimColor>touches: {d.touch}</Text> : null}
                     {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
-                    {d.status === 'active'
-                      ? actions(
-                          true,
-                          [
+                    {actions(
+                      true,
+                      d.status === 'active'
+                        ? [
                             btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d)))),
                             btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id)),
                             btn(`${d.id}-undo`, 'reject', () => undo($, d.id)),
                             btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id)),
+                          ]
+                        : [
+                            btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d)))),
+                            btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id)),
                           ],
-                        )
-                      : null}
+                    )}
                   </Box>
                 ) : null}
               </Box>,
