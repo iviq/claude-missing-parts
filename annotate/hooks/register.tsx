@@ -180,7 +180,7 @@ export const register: Register = on => {
         {quote ? (
           <Box flexDirection="column" borderStyle="round" borderColor="suggestion" paddingX={1}>
             <Text dimColor>{quote.where}</Text>
-            <Text italic>“{short(quote.text, room)}”</Text>
+            <Text italic color="text">“{short(quote.text, room)}”</Text>
             <Input
               key="comment"
               autoFocus
@@ -192,9 +192,9 @@ export const register: Register = on => {
               onSubmit={v => save($, 'comment', v)}
             />
             <Box gap="sm">
-              <Button key="good" label="Looks good" onPress={() => save($, 'looks_good', '')} />
-              <Button key="remove" label="Remove it" onPress={() => save($, 'delete', draft)} />
-              <Button key="cancel" label="Cancel" onPress={() => update($, pending, () => null)} />
+              <Button key="good" label="Looks good" onPress={() => save($, 'looks_good', '')}><Text color="text">Looks good</Text></Button>
+              <Button key="remove" label="Remove it" onPress={() => save($, 'delete', draft)}><Text color="text">Remove it</Text></Button>
+              <Button key="cancel" label="Cancel" onPress={() => update($, pending, () => null)}><Text color="text">Cancel</Text></Button>
             </Box>
           </Box>
         ) : (
@@ -203,11 +203,11 @@ export const register: Register = on => {
         {list.map((n, i) => (
           <Box flexDirection="column">
             <Box gap="sm">
-              <Text bold>{i + 1}.</Text>
+              <Text bold color="text">{i + 1}.</Text>
               <Text dimColor wrap="truncate-end">
                 {n.where}
               </Text>
-              <Button key={`rm-${n.id}`} plain label="×" onPress={() => remove($, n.id)} />
+              <Button key={`rm-${n.id}`} plain label="×" onPress={() => remove($, n.id)}><Text color="text">×</Text></Button>
             </Box>
             <Text italic dimColor>
               “{short(n.text, room)}”

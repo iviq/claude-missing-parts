@@ -261,27 +261,27 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap="sm">
         <Box gap="sm">
-          <Button key="tab-asks" hotkey="1" plain variant={shown === 'asks' ? 'primary' : undefined} label={`Asks ${open.length}`} onPress={() => update($, tab, () => 'asks')} />
-          <Button key="tab-decisions" hotkey="2" plain variant={shown === 'decisions' ? 'primary' : undefined} label={`Decisions ${allDecisions.filter(x => x.status === 'active').length}`} onPress={() => update($, tab, () => 'decisions')} />
+          <Button key="tab-asks" hotkey="1" plain variant={shown === 'asks' ? 'primary' : undefined} label={`Asks ${open.length}`} onPress={() => update($, tab, () => 'asks')}><Text color={shown === 'asks' ? 'suggestion' : 'text'} bold={shown === 'asks'}>{`Asks ${open.length}`}</Text></Button>
+          <Button key="tab-decisions" hotkey="2" plain variant={shown === 'decisions' ? 'primary' : undefined} label={`Decisions ${allDecisions.filter(x => x.status === 'active').length}`} onPress={() => update($, tab, () => 'decisions')}><Text color={shown === 'decisions' ? 'suggestion' : 'text'} bold={shown === 'decisions'}>{`Decisions ${allDecisions.filter(x => x.status === 'active').length}`}</Text></Button>
         </Box>
         {shown === 'asks' && open.length === 0 && <Text dimColor>No open asks. Claude files one with its ask tool when it needs you.</Text>}
         {shown === 'asks' &&
           open.map(a => (
-            <Box flexDirection="column" borderStyle="round" paddingX={1}>
+            <Box flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>
               <Text dimColor>
                 {a.id} · {who(a)} · {ago(now - a.at)}
               </Text>
-              <Text bold>{a.title}</Text>
-              {a.details ? <Text>{a.details}</Text> : null}
+              <Text bold color="text">{a.title}</Text>
+              {a.details ? <Text color="text">{a.details}</Text> : null}
               {a.status === 'answered' ? (
                 <Text color="success">answered: {short(a.answer ?? '', 120)} · on its way to the session</Text>
               ) : (
                 <Box flexDirection="column">
                   {a.proposals.map((p, i) => (
-                    <Button key={`${a.id}-p${i}`} label={p} onPress={() => answer($, a.id, p)} />
+                    <Button key={`${a.id}-p${i}`} label={p} onPress={() => answer($, a.id, p)}><Text color="text">{p}</Text></Button>
                   ))}
                   <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
-                  <Button key={`${a.id}-dismiss`} plain label="Dismiss" onPress={() => dismiss($, a.id)} />
+                  <Button key={`${a.id}-dismiss`} plain label="Dismiss" onPress={() => dismiss($, a.id)}><Text color="text">Dismiss</Text></Button>
                 </Box>
               )}
             </Box>
@@ -289,18 +289,18 @@ export const register: Register = on => {
         {shown === 'decisions' && recent.length === 0 && <Text dimColor>No decisions yet. Claude logs one with its decide tool.</Text>}
         {shown === 'decisions' &&
           recent.map(d => (
-            <Box flexDirection="column" borderStyle="round" paddingX={1}>
+            <Box flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>
               <Text dimColor>
                 {d.id} · {who(d)} · {ago(now - d.at)}
                 {d.status === 'active' ? '' : d.status === 'undo' ? ' · undo asked' : ' · undo sent'}
               </Text>
-              <Text bold>{d.title}</Text>
-              <Text>{d.decided}</Text>
+              <Text bold color="text">{d.title}</Text>
+              <Text color="text">{d.decided}</Text>
               <Text dimColor>why: {d.why}</Text>
               {d.rejected ? <Text dimColor>not: {d.rejected}</Text> : null}
               {d.touch ? <Text dimColor>touches: {d.touch}</Text> : null}
               {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
-              {d.status === 'active' ? <Button key={`${d.id}-undo`} plain label="Ask to undo" onPress={() => undo($, d.id)} /> : null}
+              {d.status === 'active' ? <Button key={`${d.id}-undo`} plain label="Ask to undo" onPress={() => undo($, d.id)}><Text color="text">Ask to undo</Text></Button> : null}
             </Box>
           ))}
       </Box>
