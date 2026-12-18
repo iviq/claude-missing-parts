@@ -364,11 +364,10 @@ export const register: Register = on => {
           {tabBtn('asks', '1', `Asks ${open.length}`)}
           <Text color="subtle">│</Text>
           {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active' && !x.dismissed).length}`)}
-          <Box flexGrow={1} />
-          {(shown === 'asks' ? open.some(x => x.status === 'open') : recent.length > 0)
-            ? btn(`dismiss-all-${shown}`, 'dismiss all', () => dismissAll($, shown))
-            : null}
         </Box>
+        {(shown === 'asks' ? open.some(x => x.status === 'open') : recent.length > 0) ? (
+          <Box paddingLeft={1}>{btn(`dismiss-all-${shown}`, 'dismiss all', () => dismissAll($, shown))}</Box>
+        ) : null}
         {shown === 'asks' && open.length === 0 && <Text dimColor>No open asks. Claude files one with its ask tool when it needs you.</Text>}
         {shown === 'asks' &&
           open.map(a => (
