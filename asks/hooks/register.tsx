@@ -200,6 +200,15 @@ async function chat($: EngineInterface, text: string) {
   await $.ui.close({ id: PANE })
 }
 
+async function dismissAll($: EngineInterface, shown: Tab) {
+  if (shown === 'asks') {
+    await change<Ask>($, 'asks', b => ({ ...b, items: b.items.map(x => (x.status === 'open' ? { ...x, status: 'closed' } : x)) }))
+  } else {
+    await change<Decision>($, 'decisions', b => ({ ...b, items: b.items.map(x => (x.dismissed ? x : { ...x, dismissed: true })) }))
+  }
+  await refresh($)
+}
+
 async function dismissDecision($: EngineInterface, id: string) {
   await change<Decision>($, 'decisions', b => ({ ...b, items: b.items.map(x => (x.id === id ? { ...x, dismissed: true } : x)) }))
   await refresh($)
@@ -355,6 +364,10 @@ export const register: Register = on => {
           {tabBtn('asks', '1', `Asks ${open.length}`)}
           <Text color="subtle">│</Text>
           {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active' && !x.dismissed).length}`)}
+          <Box flexGrow={1} />
+          {(shown === 'asks' ? open.some(x => x.status === 'open') : recent.length > 0)
+            ? btn(`dismiss-all-${shown}`, 'dismiss all', () => dismissAll($, shown))
+            : null}
         </Box>
         {shown === 'asks' && open.length === 0 && <Text dimColor>No open asks. Claude files one with its ask tool when it needs you.</Text>}
         {shown === 'asks' &&
