@@ -1,6 +1,6 @@
 {
   "name": "asks",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Claude asks you with answers ready and logs the calls it made without you; one pane for every session on the machine",
   "author": { "name": "Ivan Kuzmin" },
   "license": "MIT",
