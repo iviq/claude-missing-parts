@@ -8,9 +8,9 @@ one person runs many coding agents. Each mod is a plugin in this repository's ma
 | [Annotate](annotate) | Review Claude's replies like a pull request: select text, comment, send every comment as one message |
 | [Asks & Decisions](asks) | Claude asks you with answers ready and logs the calls it made without you; answer any session's question from one pane |
 
-![Annotate](annotate/preview.png)
+![Annotate](annotate/demo.gif)
 
-![Asks & Decisions](asks/preview.png)
+![Asks & Decisions](asks/demo.gif)
 
 ## Install
 

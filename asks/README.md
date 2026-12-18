@@ -4,7 +4,7 @@ Claude asks you with the answers ready, and logs the calls it made without you. 
 questions of every Claude session on this machine: answer with a click, and the answer goes back to the
 session that asked, even when you answer from another one.
 
-![Asks](preview.png)
+![Asks & Decisions demo](demo.gif)
 
 - **Asks without stopping.** Claude files a question, a request or a command for you to run with its
   `ask` tool, and keeps working on what does not depend on it. Ready answers become buttons.
@@ -18,8 +18,6 @@ session that asked, even when you answer from another one.
   asks the session why; **reject** sends it a rollback request; **chat about this** and **dismiss**
   work as on asks.
 - **No duplicates.** Claude checks the open asks first (`list_asks`) and refers to one already filed.
-
-![Decisions](decisions.png)
 
 ## Install
 

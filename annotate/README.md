@@ -4,7 +4,7 @@ Review what Claude wrote the way you review a pull request. Select text in a rep
 comment on it, mark it "looks good" or ask to remove it, collect several, and **Send** them to Claude
 as one message, each quote with its line. No more copying text into the prompt to answer it.
 
-![Annotate](preview.png)
+![Annotate demo](demo.gif)
 
 - **Select, then comment.** Selected text shows above the prompt with an **Annotate** button. With the
   pane open, every new selection lands in it as the next quote.
