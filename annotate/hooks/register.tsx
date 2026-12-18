@@ -143,6 +143,9 @@ export const register: Register = on => {
           “{short(sel.text, 60)}”
         </Text>
         <Button key="annotate" variant="primary" label="Annotate" onPress={() => capture($, sel)} />
+        <Button key="hide" plain role="dismiss" label="×" onPress={() => update($, offer, () => null)}>
+          <Text dimColor>×</Text>
+        </Button>
       </Box>
     )
   })

@@ -33,7 +33,8 @@ claude plugin install annotate@claude-missing-parts
 ## Use
 
 1. Select text in one of Claude's replies with the mouse.
-2. Press **Annotate** above the prompt (or run `/annotate`). The pane opens with the quote.
+2. Press **Annotate** above the prompt (or run `/annotate`). The pane opens with the quote. **×** hides the
+   line when you change your mind; it comes back with the next selection.
 3. Type a comment and press Enter, or pick **Looks good** / **Remove it**.
 4. Select the next piece; it lands in the pane as the next quote.
 5. Press **Send N to Claude**.

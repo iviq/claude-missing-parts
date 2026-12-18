@@ -38,7 +38,8 @@ Install it where all your sessions see it (user scope), so every session can ask
 
 ## Use
 
-- `/asks` opens the pane on Asks, `/decisions` on Decisions. `1` and `2` switch between them once the
+- `/asks` opens the pane on Asks, `/decisions` on Decisions; so do the **Asks** and **Decisions** buttons
+  above the prompt, shown while any are open. `1` and `2` switch between them once the
   pane has the keys; Tab walks the buttons.
 - The status line shows the open asks and the current decisions; a toast tells you when another
   session files an ask.

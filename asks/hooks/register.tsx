@@ -299,6 +299,25 @@ export const register: Register = on => {
     return {}
   })
 
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    const open = (await read($, asks)).filter(x => x.status === 'open').length
+    const active = (await read($, decisions)).filter(x => x.status === 'active' && !x.dismissed).length
+    if (!open && !active) return next(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
+    return (
+      <Box gap="sm" marginTop={1}>
+        <Text dimColor>◇</Text>
+        <Button key="band-asks" label={`Asks ${open}`} onPress={() => openPane($, 'asks')}>
+          <Text color="text">{`Asks ${open}`}</Text>
+        </Button>
+        <Button key="band-decisions" label={`Decisions ${active}`} onPress={() => openPane($, 'decisions')}>
+          <Text color="text">{`Decisions ${active}`}</Text>
+        </Button>
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     const open = (await read($, asks)).filter(x => x.status === 'open').length
     const active = (await read($, decisions)).filter(x => x.status === 'active' && !x.dismissed).length
