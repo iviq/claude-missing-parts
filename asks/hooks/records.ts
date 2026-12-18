@@ -14,7 +14,23 @@ export const quote = (s: string) =>
     .join('\n')
 
 export const answerMessage = (a: Ask) =>
-  [`The person answered ${a.id} «${clean(a.title)}»:`, quote(a.answer ?? ''), '', `${a.id} is closed; act on the answer.`].join('\n')
+  a.reply === 'done'
+    ? `The person says ${a.id} «${clean(a.title)}» is already done. ${a.id} is closed; carry on.`
+    : a.reply === 'drop'
+      ? `The person says we don't need ${a.id} «${clean(a.title)}». ${a.id} is closed; drop what depended on it.`
+      : [`The person answered ${a.id} «${clean(a.title)}»:`, quote(a.answer ?? ''), '', `${a.id} is closed; act on the answer.`].join('\n')
+
+export const explainAskMessage = (a: Ask) =>
+  `The person asks you to explain ${a.id} «${clean(a.title)}» in chat: the context, your recommendation, what happens if they say no. ${a.id} stays open.`
+
+export const explainDecisionMessage = (d: Decision) =>
+  `The person asks you to explain decision ${d.id} «${clean(d.title)}» in chat: what you decided, why, what you rejected. Don't change anything yet.`
+
+/** The record as a quote for the person's own prompt box, to talk it over. */
+export const chatQuote = (a: Ask, who: string) =>
+  [`ask ${a.id} · ${who}`, ...clean([a.title, a.details].filter(Boolean).join('\n\n')).split('\n')]
+    .map(l => (l.trim() ? `> ${l}` : '>'))
+    .join('\n') + '\n\n'
 
 export const undoMessage = (d: Decision) =>
   [

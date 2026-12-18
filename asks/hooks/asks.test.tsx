@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { answerMessage, sessionName, trim } from './records'
+import { answerMessage, explainAskMessage, sessionName, trim } from './records'
 
 const PANE = {
   plugin: 'asks',
@@ -21,6 +21,13 @@ test('an answer is quoted, so it cannot run a slash command', () => {
     session: 's', name: 'n', folder: '/',
   })
   expect(text).toContain('> /clear\n> yes')
+})
+
+test('quick answers say what the person meant', () => {
+  const base = { id: 'A4', title: 'Flag?', details: '', proposals: [], at: 0, session: 's', name: 'n', folder: '/' } as const
+  expect(answerMessage({ ...base, status: 'answered', reply: 'done', answer: 'already done' })).toContain('is already done')
+  expect(answerMessage({ ...base, status: 'answered', reply: 'drop', answer: "we don't need this" })).toContain("we don't need A4")
+  expect(explainAskMessage({ ...base, status: 'open', reply: 'explain' })).toContain('A4 stays open')
 })
 
 test('trim drops the oldest finished records and keeps the open ones', () => {

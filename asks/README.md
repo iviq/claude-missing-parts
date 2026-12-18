@@ -10,9 +10,12 @@ session that asked, even when you answer from another one.
   `ask` tool, and keeps working on what does not depend on it. Ready answers become buttons.
 - **Answer from anywhere.** `/asks` in any session shows every open ask, with the session that filed
   it. A click or a typed answer reaches the asking session as a message.
+- **Quick answers.** **explain in chat** has the asking session explain in its own chat and keeps the
+  ask open; **already done** and **we don't need this** close it; **chat about this** puts the ask
+  into your prompt box as a quote, to talk it over in the session you are in.
 - **Decisions you can undo.** Claude logs a choice you might have made differently with its `decide`
-  tool: what, why, the option it rejected, what it touched, how to roll it back. **Ask to undo** sends
-  the session a rollback request.
+  tool: what, why, the option it rejected, what it touched, how to roll it back. **explain in chat**
+  asks the session why; **reject** sends it a rollback request.
 - **No duplicates.** Claude checks the open asks first (`list_asks`) and refers to one already filed.
 
 ![Decisions](decisions.png)
@@ -34,9 +37,12 @@ Install it where all your sessions see it (user scope), so every session can ask
 
 ## Use
 
-- `/asks` opens the pane. `1` and `2` switch between Asks and Decisions once the pane has the keys;
-  Tab walks the buttons.
-- The status line shows how many asks are open; a toast tells you when another session files one.
+- `/asks` opens the pane on Asks, `/decisions` on Decisions. `1` and `2` switch between them once the
+  pane has the keys; Tab walks the buttons.
+- The status line shows the open asks and the current decisions; a toast tells you when another
+  session files an ask.
+- Use a Claude Code theme that matches your terminal (`/theme`, Auto): the pane's buttons are drawn in
+  the terminal's own text color.
 - Claude reaches for the tools by itself. To nudge it, say "ask me with the ask tool" or "log that
   with decide".
 

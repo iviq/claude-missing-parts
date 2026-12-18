@@ -10,6 +10,8 @@ export type Ask = Origin & {
   status: 'open' | 'answered' | 'closed'
   answer?: string
   answeredAt?: number
+  // A quick answer from the pane instead of a typed one; 'explain' keeps the ask open.
+  reply?: 'explain' | 'done' | 'drop'
 }
 
 export type Decision = Origin & {
@@ -22,6 +24,7 @@ export type Decision = Origin & {
   rollback?: string
   at: number
   status: 'active' | 'undo' | 'undone'
+  explain?: true
 }
 
 export type Book<T> = { next: number; items: T[] }

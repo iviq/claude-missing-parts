@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Ask, Book, Decision, Origin, Tab } from '../types'
-import { ago, answerMessage, short, sessionName, trim, undoMessage } from './records'
+import { ago, answerMessage, chatQuote, explainAskMessage, explainDecisionMessage, short, sessionName, trim, undoMessage } from './records'
 
 const PANE = 'asks'
 const POLL_MS = 2000
@@ -79,11 +79,18 @@ async function poll($: EngineInterface) {
     await change<Decision>($, 'decisions', b => ({ ...b, items: b.items.map(x => (x.id === dec.id ? { ...x, status: 'undone' } : x)) }))
     void $.prompt.submit({ text: undoMessage(dec) })
   }
+  for (const ask of a.filter(x => x.session === me && x.status === 'open' && x.reply === 'explain')) {
+    await change<Ask>($, 'asks', b => ({ ...b, items: b.items.map(x => (x.id === ask.id ? { ...x, reply: undefined } : x)) }))
+    void $.prompt.submit({ text: explainAskMessage(ask) })
+  }
+  for (const dec of d.filter(x => x.session === me && x.explain)) {
+    await change<Decision>($, 'decisions', b => ({ ...b, items: b.items.map(x => (x.id === dec.id ? { ...x, explain: undefined } : x)) }))
+    void $.prompt.submit({ text: explainDecisionMessage(dec) })
+  }
   const open = a.filter(x => x.status === 'open')
   const fresh = seen ? open.filter(x => !seen?.has(x.id) && x.session !== me && x.at > started) : []
   seen = new Set(open.map(x => x.id))
   for (const x of fresh) $.ui.toast(`${x.id} from ${x.name}: ${short(x.title, 60)} · /asks`)
-  $.ui.status(open.length ? `${open.length} open ask${open.length === 1 ? '' : 's'} · /asks` : undefined)
 }
 
 async function fileAsk($: EngineInterface, input: Record<string, unknown>) {
@@ -165,6 +172,40 @@ async function answer($: EngineInterface, id: string, text: string) {
   await poll($)
 }
 
+async function quick($: EngineInterface, id: string, reply: 'explain' | 'done' | 'drop') {
+  const at = await $.clock.now()
+  const answers = { done: 'already done', drop: "we don't need this" } as const
+  await change<Ask>($, 'asks', b => ({
+    ...b,
+    items: b.items.map(x =>
+      x.id !== id || x.status !== 'open'
+        ? x
+        : reply === 'explain'
+          ? { ...x, reply }
+          : { ...x, reply, status: 'answered', answer: answers[reply], answeredAt: at },
+    ),
+  }))
+  await poll($)
+  if (reply === 'explain') $.ui.toast(`Asked for ${id} to be explained in its session's chat`)
+}
+
+async function explainDecision($: EngineInterface, id: string) {
+  await change<Decision>($, 'decisions', b => ({ ...b, items: b.items.map(x => (x.id === id ? { ...x, explain: true } : x)) }))
+  await poll($)
+  $.ui.toast(`Asked for ${id} to be explained in its session's chat`)
+}
+
+async function chat($: EngineInterface, a: Ask, who: string) {
+  await $.prompt.fill({ text: chatQuote(a, who), mode: 'append' })
+  await $.ui.close({ id: PANE })
+}
+
+async function openPane($: EngineInterface, shown: Tab) {
+  await refresh($)
+  await update($, tab, () => shown)
+  await $.ui.open({ id: PANE, title: 'Asks', focus: true })
+}
+
 async function dismiss($: EngineInterface, id: string) {
   await change<Ask>($, 'asks', b => ({ ...b, items: b.items.map(x => (x.id === id ? { ...x, status: 'closed' } : x)) }))
   await refresh($)
@@ -183,7 +224,9 @@ export const register: Register = on => {
     me = await $.session.id()
     folder = e.cwd
     started = await $.clock.now()
-    await $.command.register({ name: 'asks', description: 'Open questions from every Claude session on this machine, and the decisions they logged' })
+    await $.command.register({ name: 'asks', description: 'Open questions from every Claude session on this machine' })
+    await $.command.register({ name: 'decisions', description: 'Decisions Claude sessions on this machine made without you' })
+    $.ui.status(undefined)
     await $.tool.register({
       name: 'ask',
       description: ASK_TOOL,
@@ -243,9 +286,20 @@ export const register: Register = on => {
   on('tool.run', { tool: 'mcp__asks__decide' }, ($, e) => logDecision($, e as unknown as Record<string, unknown>).catch(failed))
 
   on('command.run', { command: 'asks' }, async $ => {
-    await refresh($)
-    await $.ui.open({ id: PANE, title: 'Asks', focus: true })
+    await openPane($, 'asks')
     return {}
+  })
+  on('command.run', { command: 'decisions' }, async $ => {
+    await openPane($, 'decisions')
+    return {}
+  })
+
+  on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
+    const open = (await read($, asks)).filter(x => x.status === 'open').length
+    const active = (await read($, decisions)).filter(x => x.status === 'active').length
+    if (!open && !active) return next(e)
+    const mine = `asks: ${open} open · decisions: ${active} · /asks /decisions`
+    return next({ ...e, props: { ...e.props, text: e.props.text ? `${mine}\n${e.props.text}` : mine } })
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -258,11 +312,25 @@ export const register: Register = on => {
     const recent = [...allDecisions].reverse().slice(0, 30)
     const who = (o: Origin) => (o.session === me ? 'this session' : o.name)
 
+    const btn = (key: string, label: string, onPress: () => unknown) => (
+      <Button key={key} label={label} onPress={onPress}>
+        <Text color="text">{label}</Text>
+      </Button>
+    )
+    const tabBtn = (id: Tab, hotkey: string, label: string) => (
+      <Button key={`tab-${id}`} hotkey={hotkey} plain label={label} onPress={() => update($, tab, () => id)}>
+        <Text color={shown === id ? 'claude' : 'text'} bold={shown === id}>
+          {label}
+        </Text>
+      </Button>
+    )
+
     return (
       <Box flexDirection="column" gap="sm">
-        <Box gap="sm">
-          <Button key="tab-asks" hotkey="1" plain variant={shown === 'asks' ? 'primary' : undefined} label={`Asks ${open.length}`} onPress={() => update($, tab, () => 'asks')}><Text color={shown === 'asks' ? 'suggestion' : 'text'} bold={shown === 'asks'}>{`Asks ${open.length}`}</Text></Button>
-          <Button key="tab-decisions" hotkey="2" plain variant={shown === 'decisions' ? 'primary' : undefined} label={`Decisions ${allDecisions.filter(x => x.status === 'active').length}`} onPress={() => update($, tab, () => 'decisions')}><Text color={shown === 'decisions' ? 'suggestion' : 'text'} bold={shown === 'decisions'}>{`Decisions ${allDecisions.filter(x => x.status === 'active').length}`}</Text></Button>
+        <Box gap="sm" paddingLeft={1}>
+          {tabBtn('asks', '1', `Asks ${open.length}`)}
+          <Text color="subtle">│</Text>
+          {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active').length}`)}
         </Box>
         {shown === 'asks' && open.length === 0 && <Text dimColor>No open asks. Claude files one with its ask tool when it needs you.</Text>}
         {shown === 'asks' &&
@@ -270,6 +338,7 @@ export const register: Register = on => {
             <Box flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>
               <Text dimColor>
                 {a.id} · {who(a)} · {ago(now - a.at)}
+                {a.reply === 'explain' ? ' · explanation asked' : ''}
               </Text>
               <Text bold color="text">{a.title}</Text>
               {a.details ? <Text color="text">{a.details}</Text> : null}
@@ -277,11 +346,15 @@ export const register: Register = on => {
                 <Text color="success">answered: {short(a.answer ?? '', 120)} · on its way to the session</Text>
               ) : (
                 <Box flexDirection="column">
-                  {a.proposals.map((p, i) => (
-                    <Button key={`${a.id}-p${i}`} label={p} onPress={() => answer($, a.id, p)}><Text color="text">{p}</Text></Button>
-                  ))}
+                  {a.proposals.map((p, i) => btn(`${a.id}-p${i}`, p, () => answer($, a.id, p)))}
                   <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
-                  <Button key={`${a.id}-dismiss`} plain label="Dismiss" onPress={() => dismiss($, a.id)}><Text color="text">Dismiss</Text></Button>
+                  <Box gap="sm" flexWrap="wrap">
+                    {btn(`${a.id}-chat`, 'chat about this', () => chat($, a, who(a)))}
+                    {btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain'))}
+                    {btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done'))}
+                    {btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop'))}
+                    {btn(`${a.id}-dismiss`, 'dismiss', () => dismiss($, a.id))}
+                  </Box>
                 </Box>
               )}
             </Box>
@@ -293,6 +366,7 @@ export const register: Register = on => {
               <Text dimColor>
                 {d.id} · {who(d)} · {ago(now - d.at)}
                 {d.status === 'active' ? '' : d.status === 'undo' ? ' · undo asked' : ' · undo sent'}
+                {d.explain ? ' · explanation asked' : ''}
               </Text>
               <Text bold color="text">{d.title}</Text>
               <Text color="text">{d.decided}</Text>
@@ -300,7 +374,12 @@ export const register: Register = on => {
               {d.rejected ? <Text dimColor>not: {d.rejected}</Text> : null}
               {d.touch ? <Text dimColor>touches: {d.touch}</Text> : null}
               {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
-              {d.status === 'active' ? <Button key={`${d.id}-undo`} plain label="Ask to undo" onPress={() => undo($, d.id)}><Text color="text">Ask to undo</Text></Button> : null}
+              {d.status === 'active' ? (
+                <Box gap="sm" flexWrap="wrap">
+                  {btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id))}
+                  {btn(`${d.id}-undo`, 'reject', () => undo($, d.id))}
+                </Box>
+              ) : null}
             </Box>
           ))}
       </Box>
