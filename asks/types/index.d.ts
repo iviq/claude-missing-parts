@@ -38,6 +38,8 @@ declare module 'claude-code' {
       asks: Shaped<Ask[]>
       decisions: Shaped<Decision[]>
       tab: Tab
+      // Cards opened in this session's pane, by record id.
+      expanded: Shaped<string[]>
     }
   }
 }

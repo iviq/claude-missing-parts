@@ -222,13 +222,18 @@ export const register: Register = on => {
           <Text dimColor>{HINT}</Text>
         )}
         {list.map((n, i) => (
-          <Box flexDirection="column">
+          <Box key={`note-${n.id}`} flexDirection="column" hover={{ scope: `note-${n.id}` }}>
             <Box gap="sm">
+              <Text color={n.kind === 'looks_good' ? 'success' : n.kind === 'delete' ? 'error' : 'suggestion'}>
+                {n.kind === 'looks_good' ? '✓' : n.kind === 'delete' ? '✗' : '✎'}
+              </Text>
               <Text bold color="text">{i + 1}.</Text>
               <Text dimColor wrap="truncate-end">
                 {n.where}
               </Text>
-              <Button key={`rm-${n.id}`} plain label="×" onPress={() => remove($, n.id)}><Text color="text">×</Text></Button>
+              <Box display="none" hover={{ scope: `note-${n.id}`, display: 'flex' }}>
+                <Button key={`rm-${n.id}`} plain label="×" onPress={() => remove($, n.id)}><Text color="text">×</Text></Button>
+              </Box>
             </Box>
             <Text italic dimColor>
               “{short(n.text, room)}”

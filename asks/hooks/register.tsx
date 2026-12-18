@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { Ask, Book, Decision, Origin, Tab } from '../types'
 import { ago, answerMessage, chatDecisionQuote, chatQuote, explainAskMessage, explainDecisionMessage, short, sessionName, trim, undoMessage } from './records'
@@ -10,6 +10,7 @@ const POLL_MS = 2000
 const asks = atom({ plugin: 'asks', key: 'asks' } as const, [], { shape: 'asks-1' })
 const decisions = atom({ plugin: 'asks', key: 'decisions' } as const, [], { shape: 'decisions-1' })
 const tab = atom({ plugin: 'asks', key: 'tab' } as const, 'asks')
+const expanded = atom({ plugin: 'asks', key: 'expanded' } as const, [] as string[], { shape: 'expanded-1' })
 
 const ASK_TOOL = `Ask the person (the human running you) a question, a request, or a command for them to run, without stopping your work.
 
@@ -200,6 +201,10 @@ async function chat($: EngineInterface, text: string) {
   await $.ui.close({ id: PANE })
 }
 
+async function toggle($: EngineInterface, id: string) {
+  await update($, expanded, l => (l.includes(id) ? l.filter(x => x !== id) : [...l, id]))
+}
+
 async function dismissAll($: EngineInterface, shown: Tab) {
   if (shown === 'asks') {
     await change<Ask>($, 'asks', b => ({ ...b, items: b.items.map(x => (x.status === 'open' ? { ...x, status: 'closed' } : x)) }))
@@ -328,9 +333,10 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Button, Input } = $.ui.resolve(e)
+    const { Box, Text, Button, Input, Markdown } = $.ui.resolve(e)
     const now = await $.clock.now()
     const shown = await read($, tab)
+    const opened = await read($, expanded)
     const allAsks = await read($, asks)
     const allDecisions = await read($, decisions)
     const open = allAsks.filter(x => x.status !== 'closed').reverse()
@@ -354,6 +360,34 @@ export const register: Register = on => {
         </Text>
       </Button>
     )
+    // A card's head is one button: it opens and closes the card.
+    const head = (id: string, glyph: string, tone: string, meta: string, title: string) => (
+      <Button key={`${id}-head`} plain label={`${id} ${title}`} onPress={() => toggle($, id)}>
+        <Box flexDirection="column">
+          <Text>
+            <Text color={tone}>{glyph}</Text>
+            <Text dimColor>
+              {' '}
+              {meta} {opened.includes(id) ? '▾' : '▸'}
+            </Text>
+          </Text>
+          <Text bold color="text">
+            {title}
+          </Text>
+        </Box>
+      </Button>
+    )
+    // Shown while the pointer is over the card.
+    const actions = (id: string, top: boolean, children: RenderChildren) => (
+      <Box gap="sm" flexWrap="wrap" marginTop={top ? 1 : 0} display="none" hover={{ scope: `card-${id}`, display: 'flex' }}>
+        {children}
+      </Box>
+    )
+    const card = (id: string, children: RenderChildren) => (
+      <Box key={`${id}-card`} flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1} hover={{ scope: `card-${id}` }}>
+        {children}
+      </Box>
+    )
 
     return (
       <Box flexDirection="column" gap="sm">
@@ -363,12 +397,7 @@ export const register: Register = on => {
           {tabBtn('decisions', '2', `Decisions ${allDecisions.filter(x => x.status === 'active' && !x.dismissed).length}`)}
           {(shown === 'asks' ? open.some(x => x.status === 'open') : recent.length > 0) ? (
             <Box key="dismiss-all" marginLeft={4}>
-              <Button
-                key={`dismiss-all-${shown}`}
-                label="dismiss all"
-                hover={danger}
-                onPress={() => dismissAll($, shown)}
-              >
+              <Button key={`dismiss-all-${shown}`} label="dismiss all" hover={danger} onPress={() => dismissAll($, shown)}>
                 <Text color="text" hover={danger}>
                   dismiss all
                 </Text>
@@ -378,56 +407,72 @@ export const register: Register = on => {
         </Box>
         {shown === 'asks' && open.length === 0 && <Text dimColor>No open asks. Claude files one with its ask tool when it needs you.</Text>}
         {shown === 'asks' &&
-          open.map(a => (
-            <Box flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>
-              <Text dimColor>
-                {a.id} · {who(a)} · {ago(now - a.at)}
-                {a.reply === 'explain' ? ' · explanation asked' : ''}
-              </Text>
-              <Text bold color="text">{a.title}</Text>
-              {a.details ? <Text color="text">{a.details}</Text> : null}
-              {a.status === 'answered' ? (
-                <Text color="success">answered: {short(a.answer ?? '', 120)} · on its way to the session</Text>
-              ) : (
-                <Box flexDirection="column">
-                  {a.proposals.map((p, i) => btn(`${a.id}-p${i}`, p, () => answer($, a.id, p)))}
-                  <Box gap="sm" flexWrap="wrap" marginTop={a.proposals.length ? 1 : 0}>
-                    {btn(`${a.id}-chat`, 'chat about this', () => chat($, chatQuote(a, who(a))))}
-                    {btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain'))}
-                    {btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done'))}
-                    {btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop'))}
-                    {btn(`${a.id}-dismiss`, 'dismiss', () => dismiss($, a.id))}
+          open.map(a => {
+            const answered = a.status === 'answered'
+            const explaining = a.reply === 'explain'
+            const meta = `${a.id} · ${who(a)} · ${ago(now - a.at)}${explaining ? ' · explanation asked' : ''}`
+            return card(
+              a.id,
+              <Box flexDirection="column">
+                {head(a.id, answered ? '✓' : explaining ? '◐' : '●', answered ? 'success' : explaining ? 'warning' : 'claude', meta, a.title)}
+                {opened.includes(a.id) && a.details ? <Markdown text={a.details} /> : null}
+                {answered ? (
+                  <Text color="success">answered: {short(a.answer ?? '', 120)} · on its way to the session</Text>
+                ) : opened.includes(a.id) ? (
+                  <Box flexDirection="column">
+                    {a.proposals.map((p, i) => btn(`${a.id}-p${i}`, p, () => answer($, a.id, p)))}
+                    {actions(
+                      a.id,
+                      a.proposals.length > 0,
+                      <>
+                        {btn(`${a.id}-chat`, 'chat about this', () => chat($, chatQuote(a, who(a))))}
+                        {btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain'))}
+                        {btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done'))}
+                        {btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop'))}
+                        {btn(`${a.id}-dismiss`, 'dismiss', () => dismiss($, a.id))}
+                      </>,
+                    )}
+                    <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
                   </Box>
-                  <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
-                </Box>
-              )}
-            </Box>
-          ))}
+                ) : null}
+              </Box>,
+            )
+          })}
         {shown === 'decisions' && recent.length === 0 && <Text dimColor>No decisions yet. Claude logs one with its decide tool.</Text>}
         {shown === 'decisions' &&
-          recent.map(d => (
-            <Box flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>
-              <Text dimColor>
-                {d.id} · {who(d)} · {ago(now - d.at)}
-                {d.status === 'active' ? '' : d.status === 'undo' ? ' · undo asked' : ' · undo sent'}
-                {d.explain ? ' · explanation asked' : ''}
-              </Text>
-              <Text bold color="text">{d.title}</Text>
-              <Text color="text">{d.decided}</Text>
-              <Text dimColor>why: {d.why}</Text>
-              {d.rejected ? <Text dimColor>not: {d.rejected}</Text> : null}
-              {d.touch ? <Text dimColor>touches: {d.touch}</Text> : null}
-              {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
-              {d.status === 'active' ? (
-                <Box gap="sm" flexWrap="wrap">
-                  {btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d))))}
-                  {btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id))}
-                  {btn(`${d.id}-undo`, 'reject', () => undo($, d.id))}
-                  {btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id))}
-                </Box>
-              ) : null}
-            </Box>
-          ))}
+          recent.map(d => {
+            const undoing = d.status !== 'active'
+            const meta = `${d.id} · ${who(d)} · ${ago(now - d.at)}${
+              d.status === 'undo' ? ' · undo asked' : d.status === 'undone' ? ' · undo sent' : ''
+            }${d.explain ? ' · explanation asked' : ''}`
+            return card(
+              d.id,
+              <Box flexDirection="column">
+                {head(d.id, undoing ? '↺' : d.explain ? '◐' : '◆', undoing || d.explain ? 'warning' : 'suggestion', meta, d.title)}
+                {opened.includes(d.id) ? (
+                  <Box flexDirection="column">
+                    <Markdown text={d.decided} />
+                    <Text dimColor>why: {d.why}</Text>
+                    {d.rejected ? <Text dimColor>not: {d.rejected}</Text> : null}
+                    {d.touch ? <Text dimColor>touches: {d.touch}</Text> : null}
+                    {d.rollback ? <Text dimColor>rollback: {d.rollback}</Text> : null}
+                    {d.status === 'active'
+                      ? actions(
+                          d.id,
+                          true,
+                          <>
+                            {btn(`${d.id}-chat`, 'chat about this', () => chat($, chatDecisionQuote(d, who(d))))}
+                            {btn(`${d.id}-explain`, 'explain in chat', () => explainDecision($, d.id))}
+                            {btn(`${d.id}-undo`, 'reject', () => undo($, d.id))}
+                            {btn(`${d.id}-dismiss`, 'dismiss', () => dismissDecision($, d.id))}
+                          </>,
+                        )
+                      : null}
+                  </Box>
+                ) : null}
+              </Box>,
+            )
+          })}
       </Box>
     )
   })

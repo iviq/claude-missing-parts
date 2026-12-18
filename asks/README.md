@@ -41,6 +41,8 @@ Install it where all your sessions see it (user scope), so every session can ask
 - `/asks` opens the pane on Asks, `/decisions` on Decisions; so do the **Asks** and **Decisions** buttons
   above the prompt, shown while any are open. `1` and `2` switch between them once the
   pane has the keys; Tab walks the buttons.
+- Each ask and decision is a card: click its head to open it. The quick answers show while the pointer
+  is over the card.
 - **dismiss all**, beside the tabs, clears the tab you are on: every open ask, or every decision.
 - A toast tells you when another session files an ask.
 - Use a Claude Code theme that matches your terminal (`/theme`, Auto): the pane's buttons are drawn in

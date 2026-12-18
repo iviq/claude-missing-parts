@@ -77,6 +77,7 @@ test('ask, answer from the pane, the asking session gets the answer', async ($, 
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /Ship behind a flag/ }))?.text).toBe('Ship behind a flag?')
+  await ui.press({ key: 'A1-head' })
   await ui.press({ key: 'A1-p0' })
   await ui.unmount()
 
