@@ -389,14 +389,14 @@ export const register: Register = on => {
               ) : (
                 <Box flexDirection="column">
                   {a.proposals.map((p, i) => btn(`${a.id}-p${i}`, p, () => answer($, a.id, p)))}
-                  <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
-                  <Box gap="sm" flexWrap="wrap">
+                  <Box gap="sm" flexWrap="wrap" marginTop={a.proposals.length ? 1 : 0}>
                     {btn(`${a.id}-chat`, 'chat about this', () => chat($, chatQuote(a, who(a))))}
                     {btn(`${a.id}-explain`, 'explain in chat', () => quick($, a.id, 'explain'))}
                     {btn(`${a.id}-done`, 'already done', () => quick($, a.id, 'done'))}
                     {btn(`${a.id}-drop`, "we don't need this", () => quick($, a.id, 'drop'))}
                     {btn(`${a.id}-dismiss`, 'dismiss', () => dismiss($, a.id))}
                   </Box>
+                  <Input key={`${a.id}-answer`} placeholder="Your answer (Enter sends)" submitLabel="Send" onSubmit={v => answer($, a.id, v)} />
                 </Box>
               )}
             </Box>
