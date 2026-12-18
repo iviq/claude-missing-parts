@@ -25,10 +25,6 @@ function where(path: string) {
   return cwd && path.startsWith(`${cwd}/`) ? path.slice(cwd.length + 1) : path
 }
 
-async function showCount($: EngineInterface) {
-  const n = (await read($, notes)).length
-  $.ui.status(n ? `${n} to send` : undefined)
-}
 
 // The quote's place: a file line for a Read/Write/Edit row, a reply line otherwise.
 async function locate($: EngineInterface, text: string, row?: string): Promise<Quote> {
@@ -103,12 +99,10 @@ async function save($: EngineInterface, kind: NoteKind, comment: string) {
   await update($, notes, l => [...l, note])
   await update($, pending, () => null)
   draft = ''
-  await showCount($)
 }
 
 async function remove($: EngineInterface, id: string) {
   await update($, notes, l => l.filter(n => n.id !== id))
-  await showCount($)
 }
 
 async function send($: EngineInterface) {
@@ -119,7 +113,6 @@ async function send($: EngineInterface) {
   await update($, notes, () => [])
   await update($, general, () => '')
   generalDraft = ''
-  await showCount($)
   await $.ui.close({ id: PANE })
   $.ui.toast(`Sent ${all.length} annotation${all.length === 1 ? '' : 's'}`)
 }
@@ -131,7 +124,7 @@ export const register: Register = on => {
       name: 'annotate',
       description: 'Comment on the text you selected in a reply; Send gives Claude every comment as one message',
     })
-    await showCount($)
+    $.ui.status(undefined)
     $.clock.every(700, () => void watch($))
     return next(e)
   })
@@ -166,6 +159,13 @@ export const register: Register = on => {
     )
   })
 
+  on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
+    const n = (await read($, notes)).length
+    if (!n) return next(e)
+    const mine = `annotate: ${n} to send · /annotate`
+    return next({ ...e, props: { ...e.props, text: e.props.text ? `${mine}\n${e.props.text}` : mine } })
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Input } = $.ui.resolve(e)
     const list = await read($, notes)
@@ -176,7 +176,7 @@ export const register: Register = on => {
       n.kind === 'looks_good' ? 'looks good' : n.kind === 'delete' ? `remove${n.comment ? ` · ${n.comment}` : ''}` : n.comment
 
     return (
-      <Box flexDirection="column" gap="sm">
+      <Box flexDirection="column" gap="md">
         {quote ? (
           <Box flexDirection="column" borderStyle="round" borderColor="suggestion" paddingX={1}>
             <Text dimColor>{quote.where}</Text>
@@ -212,11 +212,11 @@ export const register: Register = on => {
             <Text italic dimColor>
               “{short(n.text, room)}”
             </Text>
-            <Text color={n.kind === 'looks_good' ? 'success' : n.kind === 'delete' ? 'error' : undefined}>{label(n)}</Text>
+            <Text color={n.kind === 'looks_good' ? 'success' : n.kind === 'delete' ? 'error' : 'text'}>{label(n)}</Text>
           </Box>
         ))}
         {list.length > 0 && (
-          <Box flexDirection="column" gap="sm">
+          <Box flexDirection="column" gap="md">
             <Input
               key="general"
               placeholder="General comment (optional)"
