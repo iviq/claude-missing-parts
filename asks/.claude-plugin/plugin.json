@@ -1,8 +1,10 @@
 {
   "name": "asks",
-  "version": "0.3.2",
-  "description": "Claude asks you with answers ready and logs the calls it made without you; one pane for every session on the machine",
-  "author": { "name": "Ivan Kuzmin" },
+  "version": "0.3.3",
+  "description": "Claude files the questions it needs you to answer and logs the calls it made without you; answer, explain or roll back from one pane shared by every session",
+  "author": {
+    "name": "Ivan Kuzmin"
+  },
   "license": "MIT",
   "types": "./types/index.d.ts"
 }

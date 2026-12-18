@@ -3,12 +3,24 @@
 Mods for [Claude Code](https://code.claude.com/docs/en/plugins/mods/overview): what was missing once
 one person runs many coding agents. Each mod is a plugin in this repository's marketplace.
 
-| Mod | What it does |
-|---|---|
-| [Annotate](annotate) | Review Claude's replies like a pull request: select text, comment, send every comment as one message |
-| [Asks & Decisions](asks) | Claude asks you with answers ready and logs the calls it made without you; answer any session's question from one pane |
+## Annotate
+
+Answer a long reply point by point without copying it into the prompt. Select the exact words with the
+mouse, comment on them, mark them **looks good** or **remove**, collect as many as you need, and send
+them as one message: Claude gets each quote with its line and your comment under it. For a quick answer
+to one sentence, **To prompt** drops the selection into your prompt box as a quote.
+[More](annotate)
 
 ![Annotate](annotate/demo.gif)
+
+## Asks & Decisions
+
+Two things get lost when Claude works on its own: what it needs from you, and what it decided without
+you. **Asks** are its questions, requests and commands for you to run, filed with the answers it would
+accept; one click sends your answer back to the session that asked, while it keeps working on the rest.
+**Decisions** are the calls it made where you could have chosen otherwise, each with why, the rejected
+option and how to undo it; ask it to explain one, or reject it and it rolls the change back. One pane
+holds both for every Claude session on the machine. [More](asks)
 
 ![Asks & Decisions](asks/demo.gif)
 

@@ -1,19 +1,38 @@
 # Annotate
 
-Review what Claude wrote the way you review a pull request. Select text in a reply with the mouse,
-comment on it, mark it "looks good" or ask to remove it, collect several, and **Send** them to Claude
-as one message, each quote with its line. No more copying text into the prompt to answer it.
+Claude's replies are often long: a plan, a review, a design. Answering one point usually means copying
+a sentence into the prompt, then another, and explaining which part you mean. Annotate lets you review a
+reply the way you review a pull request: point at the exact words, say what you think, and send all of
+it at once.
 
 ![Annotate demo](demo.gif)
 
-- **Select, then comment.** Selected text shows above the prompt with an **Annotate** button. With the
-  pane open, every new selection lands in it as the next quote.
-- **Knows where the quote is.** A quote from a reply gets its line in that reply; a quote from a
-  Read, Write or Edit row gets `file:line`.
-- **One message.** Send gives Claude every annotation and an optional general comment, each comment
-  quoted line by line, so nothing in it runs as a command.
-- **Kept until sent.** Annotations stay for the whole session, through a reload of the mod; the status
-  line shows how many wait to be sent.
+## What it is for
+
+- **Reviewing a plan** before Claude starts: "use our brand color here", "this step looks good", "drop
+  this part".
+- **Correcting a detail** in a long answer without rewriting the whole request.
+- **Answering one sentence** quickly: select it, press **To prompt**, type, send.
+
+## What you can do
+
+Select text in a reply with the mouse. A line appears above the prompt with the quote:
+
+| Button | What happens |
+|---|---|
+| **Annotate** | Opens the pane with the quote. Type a comment and press Enter, or pick **Looks good** or **Remove it**. Keep selecting: with the pane open, every new selection becomes the next quote. |
+| **To prompt** | Puts the selection into your prompt box as a quote, ready to type under and send. No pane. |
+| **×** | Hides the line; it comes back with your next selection. |
+
+In the pane, every annotation is listed with its mark (`✎` comment, `✓` looks good, `✗` remove), the
+quote and where it is. Add an optional general comment and press **Send N to Claude**: Claude gets one
+message with every quote, its line in the reply (or `file:line` for a quote from a Read, Write or Edit
+row), and your comment under it.
+
+- Annotations stay for the whole session, through a reload of the mod, until you send them; the status
+  line shows how many wait.
+- Each comment is quoted line by line, so nothing you type runs as a slash command.
+- In the desktop app, right-click a selection and pick **Annotate selection**.
 
 ## Install
 
@@ -29,19 +48,6 @@ From a shell:
 claude plugin marketplace add iviq/claude-missing-parts
 claude plugin install annotate@claude-missing-parts
 ```
-
-## Use
-
-1. Select text in one of Claude's replies with the mouse.
-2. Press **Annotate** above the prompt (or run `/annotate`). The pane opens with the quote. For a
-   one-off reply press **To prompt** instead: the selection goes into your prompt box as a quote, ready
-   to type under and send. **×** hides the
-   line when you change your mind; it comes back with the next selection.
-3. Type a comment and press Enter, or pick **Looks good** / **Remove it**.
-4. Select the next piece; it lands in the pane as the next quote.
-5. Press **Send N to Claude**.
-
-In the desktop app, right-click a selection and pick **Annotate selection**.
 
 ## Needs
 
